@@ -58,4 +58,8 @@ simulation/**/terrain/
 !.vscode/extensions.json
 .idea/
 .DS_Store
-Thumbs.db
+Thumbs.db    
+
+
+#  ----- coco   data  sets    ------     
+
