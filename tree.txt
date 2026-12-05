@@ -1,0 +1,276 @@
+﻿+-- .github/
+|   +-- workflows/
+|   |   |-- ci-backend.yml
+|   |   |-- ci-frontend.yml
+|   |   |-- docker-publish.yml
+|   |   |-- ml-gate.yml
++-- backend/
+|   +-- alembic/
+|   |   +-- versions/
+|   |   |   |-- .gitkeep
+|   +-- requirements/
+|   |   |-- base.txt
+|   |   |-- c1.txt
+|   |   |-- c2.txt
+|   |   |-- c3.txt
+|   |   |-- c4.txt
+|   +-- src/
+|   |   +-- common/
+|   |   |   +-- alerts/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- constants.py
+|   |   |   |   |-- exceptions.py
+|   |   |   |   |-- models.py
+|   |   |   |   |-- router.py
+|   |   |   |   |-- schemas.py
+|   |   |   |   |-- service.py
+|   |   |   +-- auth/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- constants.py
+|   |   |   |   |-- exceptions.py
+|   |   |   |   |-- models.py
+|   |   |   |   |-- router.py
+|   |   |   |   |-- schemas.py
+|   |   |   |   |-- service.py
+|   |   |   +-- drone/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- actuators.py
+|   |   |   |   |-- constants.py
+|   |   |   |   |-- exceptions.py
+|   |   |   |   |-- models.py
+|   |   |   |   |-- router.py
+|   |   |   |   |-- schemas.py
+|   |   |   |   |-- service.py
+|   |   |   |   |-- telemetry.py
+|   |   |   +-- missions/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- constants.py
+|   |   |   |   |-- exceptions.py
+|   |   |   |   |-- models.py
+|   |   |   |   |-- router.py
+|   |   |   |   |-- schemas.py
+|   |   |   |   |-- service.py
+|   |   |   +-- realtime/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- constants.py
+|   |   |   |   |-- exceptions.py
+|   |   |   |   |-- manager.py
+|   |   |   |   |-- models.py
+|   |   |   |   |-- router.py
+|   |   |   |   |-- schemas.py
+|   |   |   |   |-- service.py
+|   |   |   +-- spraying/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- constants.py
+|   |   |   |   |-- coordinator.py
+|   |   |   |   |-- exceptions.py
+|   |   |   |   |-- models.py
+|   |   |   |   |-- router.py
+|   |   |   |   |-- schemas.py
+|   |   |   |   |-- service.py
+|   |   |   |-- __init__.py
+|   |   +-- components/
+|   |   |   +-- c1_spray_detection/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- router.py
+|   |   |   +-- c2_wind_handling/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- router.py
+|   |   |   +-- c3_smart_path/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- router.py
+|   |   |   +-- c4_maturity/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- router.py
+|   |   |   |-- __init__.py
+|   |   |   |-- router.py
+|   |   |-- __init__.py
+|   |   |-- config.py
+|   |   |-- database.py
+|   |   |-- dependencies.py
+|   |   |-- exceptions.py
+|   |   |-- main.py
+|   +-- static/
+|   |   |-- .gitkeep
+|   +-- tests/
+|   |   +-- common/
+|   |   |   +-- alerts/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- test_alerts.py
+|   |   |   +-- auth/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- test_auth.py
+|   |   |   +-- drone/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- test_drone.py
+|   |   |   +-- missions/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- test_missions.py
+|   |   |   +-- realtime/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- test_realtime.py
+|   |   |   +-- spraying/
+|   |   |   |   |-- __init__.py
+|   |   |   |   |-- test_spraying.py
+|   |   |   |-- __init__.py
+|   |   +-- components/
+|   |   |   +-- c1_spray_detection/
+|   |   |   |   |-- __init__.py
+|   |   |   +-- c2_wind_handling/
+|   |   |   |   |-- __init__.py
+|   |   |   +-- c3_smart_path/
+|   |   |   |   |-- __init__.py
+|   |   |   +-- c4_maturity/
+|   |   |   |   |-- __init__.py
+|   |   |   |-- __init__.py
+|   |   |   |-- test_components_health.py
+|   |   |-- __init__.py
+|   |   |-- conftest.py
+|   |   |-- test_cors.py
+|   |   |-- test_health.py
+|   |-- .dockerignore
+|   |-- .env.example
+|   |-- Dockerfile
+|   |-- pytest.ini
++-- docs/
+|   +-- api-contracts/
+|   |   |-- README.md
+|   +-- architecture/
+|   |   |-- README.md
+|   +-- diagrams/
+|   |   |-- .gitkeep
+|   +-- reports/
+|   |   |-- .gitkeep
++-- edge/
+|   +-- actuators/
+|   |   |-- .gitkeep
+|   +-- camera/
+|   |   |-- .gitkeep
+|   +-- gps/
+|   |   |-- .gitkeep
+|   +-- mavlink/
+|   |   |-- .gitkeep
+|   +-- services/
+|   |   |-- .gitkeep
+|   |-- README.md
++-- frontend/
+|   +-- public/
+|   |   |-- favicon.svg
+|   |   |-- icons.svg
+|   +-- src/
+|   |   +-- assets/
+|   |   |   |-- hero.png
+|   |   |   |-- react.svg
+|   |   |   |-- vite.svg
+|   |   +-- components/
+|   |   |   +-- detection/
+|   |   |   |   |-- .gitkeep
+|   |   |   +-- maturity/
+|   |   |   |   |-- .gitkeep
+|   |   |   +-- path/
+|   |   |   |   |-- .gitkeep
+|   |   |   +-- wind/
+|   |   |   |   |-- .gitkeep
+|   |   +-- context/
+|   |   |   |-- test.jsx
+|   |   +-- features/
+|   |   |   |-- test.jsx
+|   |   +-- pages/
+|   |   |   +-- detection/
+|   |   |   |   |-- .gitkeep
+|   |   |   |   |-- DetectionPage.jsx
+|   |   |   +-- maturity/
+|   |   |   |   |-- .gitkeep
+|   |   |   |   |-- MaturityPage.jsx
+|   |   |   +-- path/
+|   |   |   |   |-- .gitkeep
+|   |   |   |   |-- PathPage.jsx
+|   |   |   +-- wind/
+|   |   |   |   |-- .gitkeep
+|   |   |   |   |-- WindPage.jsx
+|   |   +-- utils/
+|   |   |   |-- api.js
+|   |   |   |-- test.js
+|   |   |-- App.css
+|   |   |-- App.jsx
+|   |   |-- index.css
+|   |   |-- main.jsx
+|   |-- .env
+|   |-- .env.example
+|   |-- .gitignore
+|   |-- .oxlintrc.json
+|   |-- index.html
+|   |-- package.json
+|   |-- package-lock.json
+|   |-- README.md
+|   |-- vite.config.js
++-- ml/
+|   +-- c1-spray-detection/
+|   |   +-- artifacts/
+|   |   |   |-- .gitkeep
+|   |   +-- configs/
+|   |   |   |-- .gitkeep
+|   |   +-- notebooks/
+|   |   |   |-- .gitkeep
+|   |   +-- reports/
+|   |   |   |-- .gitkeep
+|   |   +-- training/
+|   |   |   |-- .gitkeep
+|   |   |-- README.md
+|   +-- c2-wind-handling/
+|   |   +-- artifacts/
+|   |   |   |-- .gitkeep
+|   |   +-- configs/
+|   |   |   |-- .gitkeep
+|   |   +-- notebooks/
+|   |   |   |-- .gitkeep
+|   |   +-- reports/
+|   |   |   |-- .gitkeep
+|   |   +-- training/
+|   |   |   |-- .gitkeep
+|   |   |-- README.md
+|   +-- c3-smart-path/
+|   |   +-- artifacts/
+|   |   |   |-- .gitkeep
+|   |   +-- configs/
+|   |   |   |-- .gitkeep
+|   |   +-- notebooks/
+|   |   |   |-- .gitkeep
+|   |   +-- reports/
+|   |   |   |-- .gitkeep
+|   |   +-- training/
+|   |   |   |-- .gitkeep
+|   |   |-- README.md
+|   +-- c4-maturity/
+|   |   +-- artifacts/
+|   |   |   |-- .gitkeep
+|   |   +-- configs/
+|   |   |   |-- .gitkeep
+|   |   +-- notebooks/
+|   |   |   |-- .gitkeep
+|   |   +-- reports/
+|   |   |   |-- .gitkeep
+|   |   +-- training/
+|   |   |   |-- .gitkeep
+|   |   |-- README.md
++-- mlops/
+|   |-- README.md
++-- scripts/
+|   |-- .gitkeep
++-- simulation/
+|   +-- ardupilot/
+|   |   |-- .gitkeep
+|   +-- gazebo/
+|   |   +-- models/
+|   |   |   |-- .gitkeep
+|   |   +-- worlds/
+|   |   |   |-- .gitkeep
+|   |-- README.md
+|-- .env
+|-- .env.example
+|-- .gitignore
+|-- docker-compose.yml
+|-- make_frontend.py
+|-- make_structure.py
+|-- README.md
+|-- tree.txt

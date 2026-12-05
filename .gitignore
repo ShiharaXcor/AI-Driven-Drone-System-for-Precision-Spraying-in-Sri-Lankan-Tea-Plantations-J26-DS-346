@@ -63,3 +63,23 @@ Thumbs.db
 
 #  ----- coco   data  sets    ------     
 
+
+.venv/
+__pycache__/
+*.egg-info/
+runs/
+*.pt
+*.onnx
+
+# keep folder placeholders, ignore contents
+data/*
+reports/*
+artifacts/*
+!data/.gitkeep
+!reports/.gitkeep
+!artifacts/.gitkeep
+
+#----   
+weights/*
+!weights/.gitkeep
+
