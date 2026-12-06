@@ -88,3 +88,6 @@ weights/*
 # Model weights: never commit (.pt/.onnx are large), keep the folder placeholder
 backend/src/components/c1_spray_detection/weights/*
 !backend/src/components/c1_spray_detection/weights/.gitkeep
+
+# Local datasets and outputs (images, videos): never commit
+/data/
