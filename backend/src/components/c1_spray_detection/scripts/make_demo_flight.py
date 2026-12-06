@@ -11,10 +11,11 @@ Creates data/demo_flight/demo.mp4 and data/demo_flight/demo.SRT
 """
 import argparse
 from pathlib import Path
-
+import math
 import cv2
 import numpy as np
 from pyproj import Geod
+from src.components.c1_spray_detection.constants import CAMERA
 
 IMAGE_TYPES = {".jpg", ".jpeg", ".png"}
 GEOD = Geod(ellps="WGS84")
@@ -84,11 +85,14 @@ if __name__ == "__main__":
     p.add_argument("--lon", type=float, default=80.6588, help="Start longitude")
     p.add_argument("--altitude", type=float, default=10.0, help="Metres above take-off")
     p.add_argument("--speed", type=float, default=2.0, help="Metres per second")
-    p.add_argument("--ground-width", type=float, default=17.0,
-                   help="Metres of ground across the frame width")
+    p.add_argument("--ground-width", type=float, default=None,
+                   help="Metres of ground across the frame width "
+                        "(default: from CAMERA['hfov_deg'] and --altitude)")
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--width", type=int, default=1280)
     p.add_argument("--height", type=int, default=720)
     a = p.parse_args()
+    if a.ground_width is None:   # same camera geometry the mapping code uses
+        a.ground_width = 2 * a.altitude * math.tan(math.radians(CAMERA["hfov_deg"]) / 2)
     main(Path(a.source), Path(a.out), a.lat, a.lon, a.altitude, a.speed,
          a.ground_width, a.fps, a.width, a.height)

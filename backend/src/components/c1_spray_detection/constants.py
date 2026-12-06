@@ -31,11 +31,20 @@ DECISION = {
 # Video input (offline mapping flights, DJI Mini 3)
 VIDEO = {"sample_fps": 3}        # frames analysed per second of video
 
-# Camera: filled in after the first DJI Mini 3 test flight
-CAMERA = {"hfov_deg": None}
 
-# Spray map
-GRID = {"cell_size_m": 2.0}
+# Camera (S3). DJI Mini 3: 82.1 deg diagonal FOV, 4:3 sensor
+# -> about 69.7 deg across the width. Check later with ground markers.
+CAMERA = {
+    "hfov_deg": 69.7,
+    "ground_offset_m": 0.0,   # take-off point height above the tea surface (see notes)
+}
+
+# Spray map grid (S3)
+GRID = {
+    "cell_size_m": 2.0,
+    "samples_x": 64,          # sample points per frame across the width
+    "min_votes": 3,           # cells seen by fewer sample points are left out
+}
 
 # Decision labels used everywhere in C1
 SPRAY = "SPRAY"
