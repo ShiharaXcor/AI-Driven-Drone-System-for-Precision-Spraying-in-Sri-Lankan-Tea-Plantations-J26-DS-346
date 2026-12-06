@@ -14,10 +14,18 @@ SAFETY = {
 }
 
 # Spray decision thresholds (from the proposal; tuned later on validation data)
+# Spray decision (S6). Values from the proposal; tuned later on the scenario test set.
 DECISION = {
-    "tea_spray_conf": 0.70,
-    "tea_uncertain_conf": 0.60,
-    "anomaly_conf": 0.60,
+    "roi_frac": 0.40,            # spray footprint = centre 40% x 40% of the frame
+    "tea_min_fraction": 0.50,    # at least half of the footprint must be tea
+    "tea_spray_conf": 0.70,      # tea confidence needed to SPRAY
+    "tea_uncertain_conf": 0.60,  # below this: tea too unsure
+    "max_unsure_fraction": 0.30, # too many "can't tell" pixels -> UNCERTAIN
+    "anomaly_conf": 0.60,        # for anomaly classes from the trained model (S9)
+    "min_sharpness": 40.0,       # Laplacian variance below this = blurry image
+    "max_overexposed": 0.40,     # more than 40% blown-out pixels = poor image
+    "on_frames": 3,              # "slow ON": SPRAY must repeat this many frames
+    "use_enhancement": True,     # shadow enhancement before land cover (E3 switch)
 }
 
 # Video input (offline mapping flights, DJI Mini 3)
