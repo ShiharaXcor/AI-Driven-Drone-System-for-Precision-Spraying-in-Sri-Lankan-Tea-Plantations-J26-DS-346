@@ -54,3 +54,15 @@ SHADOW = {
     "clahe_tile": 8,
     "feather_frac": 0.01,       # soft edge width for the blend
 }
+
+
+# Land cover (tea / non-tea). "exg" = colour-index placeholder until the
+# trained YOLO-seg model is ready (S9), then switch backend to "yolo_seg".
+LANDCOVER = {
+    "backend": "exg",
+    "work_max_side": 1024,     # classify on a downscaled copy for speed
+    "blur": 5,                 # small blur to reduce leaf-level noise
+    "exgr_threshold": 0.0,     # ExG - ExR above this = vegetation (Meyer & Neto)
+    "margin": 0.10,            # how far from the threshold = fully confident
+    "min_brightness": 25,      # darker pixels: colour unreliable -> probability 0.5
+}
