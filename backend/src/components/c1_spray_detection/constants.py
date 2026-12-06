@@ -33,3 +33,24 @@ GRID = {"cell_size_m": 2.0}
 SPRAY = "SPRAY"
 NO_SPRAY = "NO_SPRAY"
 UNCERTAIN = "UNCERTAIN"
+
+
+
+# Shadow detection + enhancement (tuned later on the shadow test set, Dataset C)
+
+SHADOW = {
+    "work_max_side": 1024,      # detect on a downscaled copy for speed
+    "smooth_frac": 0.03,        # blur away leaf texture (3% of image size)
+    "baseline_threshold": 60,   # baseline: grayscale below this = shadow
+    "min_contrast": 25,         # adaptive: dark vs bright must differ this much
+    "max_dark_l": 130,          # adaptive: never call mid-tones "shadow"
+    "warm_a_max": 138,          # LAB a above this = reddish (soil), not shadow
+    "warm_b_max": 160,          # LAB b above this = yellowish, not shadow
+    "morph_frac": 0.01,         # clean-up kernel = 1% of image size
+    "min_region_frac": 0.005,   # drop dark regions smaller than 0.5% of the image
+    "levels": {"none": 0.05, "light": 0.20, "moderate": 0.50},  # ratio limits
+    "gamma": 0.6,               # < 1 brightens dark areas
+    "clahe_clip": 2.0,
+    "clahe_tile": 8,
+    "feather_frac": 0.01,       # soft edge width for the blend
+}
