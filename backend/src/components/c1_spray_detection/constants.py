@@ -74,3 +74,13 @@ LANDCOVER = {
     "margin": 0.10,            # how far from the threshold = fully confident
     "min_brightness": 25,      # darker pixels: colour unreliable -> probability 0.5
 }
+
+# Telemetry (S2): how the drone's heading is found for each frame.
+#   "course": direction of travel between GPS points (drone faces where it flies)
+#   "fixed":  constant heading, for flights that keep one direction (e.g. always north)
+TELEMETRY = {
+    "heading_mode": "course",
+    "fixed_heading_deg": 0.0,
+    "min_move_m": 0.5,         # below this movement the course is unreliable -> keep last
+}
+
