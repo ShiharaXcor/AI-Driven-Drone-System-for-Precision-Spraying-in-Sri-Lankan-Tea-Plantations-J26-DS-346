@@ -83,3 +83,8 @@ artifacts/*
 weights/*
 !weights/.gitkeep
 
+
+# ---- Component 1 (spray detection) ----
+# Model weights: never commit (.pt/.onnx are large), keep the folder placeholder
+backend/src/components/c1_spray_detection/weights/*
+!backend/src/components/c1_spray_detection/weights/.gitkeep

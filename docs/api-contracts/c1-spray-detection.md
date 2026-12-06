@@ -41,7 +41,7 @@ GeoJSON FeatureCollection of 2 m x 2 m cells:
 ```json
 {
   "type": "Feature",
-  "geometry": {"type": "Polygon", "coordinates": [[[lon, lat], ...]]},
+  "geometry": {"type": "Polygon", "coordinates": [[[80.7891, 6.9534], [80.7891, 6.9535], [80.7892, 6.9535], [80.7892, 6.9534], [80.7891, 6.9534]]]},
   "properties": {
     "cell_id": "r12_c40",
     "decision": "SPRAY | NO_SPRAY | UNCERTAIN",
