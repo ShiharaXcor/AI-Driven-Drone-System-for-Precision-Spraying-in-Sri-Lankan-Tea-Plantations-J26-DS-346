@@ -91,3 +91,8 @@ backend/src/components/c1_spray_detection/weights/*
 
 # Local datasets and outputs (images, videos): never commit
 /data/
+
+
+
+# Local file storage (videos, SRT, images): never commit
+/storage/
