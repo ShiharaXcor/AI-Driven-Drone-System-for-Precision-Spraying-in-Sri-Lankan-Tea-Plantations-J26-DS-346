@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-teadrone_dev}
       POSTGRES_DB: ${POSTGRES_DB:-teadrone}
     ports:
-      - "5432:5432"                 # DBeaver / pgAdmin connect here
+        - "5433:5432"                 # 5433 on Windows (5432 is used by Windows PostgreSQL)
     volumes:
       - db_data:/var/lib/postgresql/data   # data survives restarts and rebuilds
     healthcheck:
