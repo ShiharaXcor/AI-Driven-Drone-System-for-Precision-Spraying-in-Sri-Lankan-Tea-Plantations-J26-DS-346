@@ -58,4 +58,41 @@ simulation/**/terrain/
 !.vscode/extensions.json
 .idea/
 .DS_Store
-Thumbs.db
+Thumbs.db    
+
+
+#  ----- coco   data  sets    ------     
+
+
+.venv/
+__pycache__/
+*.egg-info/
+runs/
+*.pt
+*.onnx
+
+# keep folder placeholders, ignore contents
+data/*
+reports/*
+artifacts/*
+!data/.gitkeep
+!reports/.gitkeep
+!artifacts/.gitkeep
+
+#----   
+weights/*
+!weights/.gitkeep
+
+
+# ---- Component 1 (spray detection) ----
+# Model weights: never commit (.pt/.onnx are large), keep the folder placeholder
+backend/src/components/c1_spray_detection/weights/*
+!backend/src/components/c1_spray_detection/weights/.gitkeep
+
+# Local datasets and outputs (images, videos): never commit
+/data/
+
+
+
+# Local file storage (videos, SRT, images): never commit
+/storage/
