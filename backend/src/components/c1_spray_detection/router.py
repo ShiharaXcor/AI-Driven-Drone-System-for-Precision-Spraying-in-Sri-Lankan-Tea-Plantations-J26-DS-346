@@ -1,7 +1,36 @@
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from pathlib import Path
 
-from src.components.c1_spray_detection import service
-from src.components.c1_spray_detection.schemas import FrameAnalysisResult, SafetyResult
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Body,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+)
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from src.common.missions.models import Estate, FlightAsset, Mission
+from src.components.c1_spray_detection import jobs, service
+from src.components.c1_spray_detection.core.mapping import build_settings
+from src.components.c1_spray_detection.models import (
+    C1AnalysisRun,
+    C1SafetyEvent,
+    C1SprayCell,
+)
+from src.components.c1_spray_detection.schemas import (
+    FlightUploadOut,
+    FrameAnalysisResult,
+    RunOut,
+    RunSettingsIn,
+    SafetyResult,
+)
+from src.database import SessionLocal, get_db
+from src.storage import get_storage
 
 router = APIRouter(tags=["C1 - Spray detection"])
 
@@ -63,3 +92,155 @@ def analyze_frame(
                                      landcover, geofence_ok)
     except service.InvalidImageError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+
+# =====================================================================
+# S7: flights (raw data, saved once) and analysis runs (repeatable)
+# =====================================================================
+VIDEO_TYPES = {".mp4", ".mov", ".avi", ".mkv"}
+
+
+def session_factory_dependency():
+    """How background jobs open their own database session (replaced in tests)."""
+    return SessionLocal
+
+
+def safety_factory_dependency():
+    """How background jobs get the people/animal model (replaced in tests)."""
+    return service.get_safety_detector
+
+
+def _create_run(db: Session, mission_id: int, overrides: dict, note: str | None) -> C1AnalysisRun:
+    try:
+        settings = build_settings(overrides)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    run = C1AnalysisRun(mission_id=mission_id, status="queued", progress=0.0,
+                        settings=settings, note=note, is_official=False)
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return run
+
+
+def _get_run(db: Session, run_id: int) -> C1AnalysisRun:
+    run = db.get(C1AnalysisRun, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
+    return run
+
+
+@router.post("/flights", response_model=FlightUploadOut, status_code=201)
+def upload_flight(
+    background: BackgroundTasks,
+    estate: str = Form(..., min_length=1, max_length=120, description="Estate name"),
+    mission_name: str = Form(..., min_length=1, max_length=160),
+    drone: str = Form("DJI Mini 3"),
+    video: UploadFile = File(..., description="Drone video (.mp4/.mov)"),
+    srt: UploadFile = File(..., description="DJI subtitle file with GPS (.SRT)"),
+    db: Session = Depends(get_db),
+    storage=Depends(get_storage),
+    session_factory=Depends(session_factory_dependency),
+    safety_factory=Depends(safety_factory_dependency),
+):
+    """Save a flight's raw files once and start the first analysis run."""
+    if Path(video.filename or "").suffix.lower() not in VIDEO_TYPES:
+        raise HTTPException(status_code=415, detail="Video must be .mp4, .mov, .avi or .mkv")
+    if Path(srt.filename or "").suffix.lower() != ".srt":
+        raise HTTPException(status_code=415, detail="GPS file must be a DJI .SRT file")
+
+    estate_row = db.scalars(select(Estate).where(Estate.name == estate)).first()
+    if estate_row is None:
+        estate_row = Estate(name=estate)
+        db.add(estate_row)
+        db.flush()
+    mission = Mission(estate_id=estate_row.id, name=mission_name, drone=drone)
+    db.add(mission)
+    db.flush()
+
+    for kind, upload in (("video", video), ("srt", srt)):
+        suffix = Path(upload.filename).suffix.lower()
+        key = f"missions/{mission.id}/raw/{kind}{suffix}"
+        size, sha = storage.save_stream(key, upload.file)
+        db.add(FlightAsset(mission_id=mission.id, kind=kind, storage_key=key,
+                           original_name=upload.filename, size_bytes=size, sha256=sha))
+    db.commit()
+
+    run = _create_run(db, mission.id, {}, note="first analysis")
+    background.add_task(jobs.run_analysis, run.id, session_factory, storage, safety_factory)
+    return FlightUploadOut(estate_id=estate_row.id, mission_id=mission.id,
+                           run=RunOut.model_validate(run))
+
+
+@router.post("/missions/{mission_id}/runs", response_model=RunOut, status_code=201)
+def analyse_again(
+    mission_id: int,
+    background: BackgroundTasks,
+    overrides: RunSettingsIn = Body(default_factory=RunSettingsIn),
+    db: Session = Depends(get_db),
+    storage=Depends(get_storage),
+    session_factory=Depends(session_factory_dependency),
+    safety_factory=Depends(safety_factory_dependency),
+):
+    """Analyse an existing flight again (new settings / model), without flying again."""
+    if db.get(Mission, mission_id) is None:
+        raise HTTPException(status_code=404, detail=f"Mission {mission_id} not found")
+    values = overrides.model_dump(exclude_none=True)
+    note = values.pop("note", None)
+    run = _create_run(db, mission_id, values, note)
+    background.add_task(jobs.run_analysis, run.id, session_factory, storage, safety_factory)
+    return run
+
+
+@router.get("/missions/{mission_id}/runs", response_model=list[RunOut])
+def list_runs(mission_id: int, db: Session = Depends(get_db)):
+    return db.scalars(select(C1AnalysisRun).where(C1AnalysisRun.mission_id == mission_id)
+                      .order_by(C1AnalysisRun.id)).all()
+
+
+@router.get("/runs/{run_id}", response_model=RunOut)
+def get_run(run_id: int, db: Session = Depends(get_db)):
+    """Status and progress of a run (the dashboard polls this)."""
+    return _get_run(db, run_id)
+
+
+@router.get("/runs/{run_id}/map")
+def get_run_map(run_id: int, db: Session = Depends(get_db)):
+    """The spray map of a run as GeoJSON (contract section 3)."""
+    run = _get_run(db, run_id)
+    if run.status != "done":
+        raise HTTPException(status_code=409, detail=f"Run is {run.status}, map not ready")
+    cells = db.scalars(select(C1SprayCell).where(C1SprayCell.run_id == run_id)).all()
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": c.geometry,
+         "properties": {"cell_id": c.cell_id, "decision": c.decision,
+                        "dominant_class": c.dominant_class, "tea_fraction": c.tea_fraction,
+                        "observations": c.observations}}
+        for c in cells]}
+
+
+@router.get("/runs/{run_id}/events")
+def get_run_events(run_id: int, db: Session = Depends(get_db)):
+    """People / animals seen in a run, as GeoJSON points (contract section 2)."""
+    _get_run(db, run_id)
+    events = db.scalars(select(C1SafetyEvent).where(C1SafetyEvent.run_id == run_id)).all()
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "Point", "coordinates": [e.lon, e.lat]},
+         "properties": {"kind": e.kind, "label": e.label, "confidence": e.confidence,
+                        "t": e.t, "frame": e.frame_index}}
+        for e in events]}
+
+
+@router.post("/runs/{run_id}/official", response_model=RunOut)
+def make_official(run_id: int, db: Session = Depends(get_db)):
+    """Mark the accepted run of a mission (C4 and the dashboard use this one)."""
+    run = _get_run(db, run_id)
+    if run.status != "done":
+        raise HTTPException(status_code=409, detail="Only a finished run can be official")
+    for other in db.scalars(select(C1AnalysisRun).where(C1AnalysisRun.mission_id == run.mission_id)):
+        other.is_official = other.id == run.id
+    db.commit()
+    db.refresh(run)
+    return run

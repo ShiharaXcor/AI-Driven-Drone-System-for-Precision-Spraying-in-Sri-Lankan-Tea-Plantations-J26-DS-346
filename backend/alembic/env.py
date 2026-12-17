@@ -17,14 +17,18 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-
-# Tables that belong to PostGIS itself: never touch them in migrations
-POSTGIS_TABLES = {"spatial_ref_sys", "geometry_columns", "geography_columns"}
-
-
 def include_object(obj, name, type_, reflected, compare_to):
-    if type_ == "table" and name in POSTGIS_TABLES:
-        return False
+    """Only look at OUR tables (the ones defined in our models).
+
+    The PostGIS Docker image also installs extra extensions (tiger geocoder,
+    topology) with dozens of their own tables. Without this filter, autogenerate
+    would try to DROP all of them.
+    """
+    if type_ == "table":
+        return name in target_metadata.tables
+    table = getattr(obj, "table", None)          # indexes, columns, constraints
+    if table is not None:
+        return table.name in target_metadata.tables
     return True
 
 
