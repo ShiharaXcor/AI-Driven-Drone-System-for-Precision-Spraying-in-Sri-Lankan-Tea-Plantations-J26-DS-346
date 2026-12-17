@@ -17,5 +17,19 @@ jobs:
       - name: Build backend Docker image
         run: docker build -t teadrone-backend ./backend
 
-      - name: Run tests inside the container
-        run: docker run --rm teadrone-backend pytest
+      - name: Start PostGIS database
+        run: |
+          docker network create ci
+          docker run -d --name db --network ci \
+            -e POSTGRES_USER=teadrone -e POSTGRES_PASSWORD=teadrone_dev -e POSTGRES_DB=teadrone \
+            postgis/postgis:16-3.4
+          for i in $(seq 1 40); do
+            docker exec db psql -U teadrone -d teadrone -c "SELECT PostGIS_Version();" >/dev/null 2>&1 && break
+            sleep 3
+          done
+
+      - name: Run migrations and tests inside the container
+        run: |
+          docker run --rm --network ci \
+            -e DATABASE_URL=postgresql+psycopg://teadrone:teadrone_dev@db:5432/teadrone \
+            teadrone-backend sh -c "alembic upgrade head && pytest"
