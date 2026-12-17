@@ -10,6 +10,7 @@ from src.database import Base
 # Import every models module here so autogenerate can see all tables.
 import src.common.missions.models  # noqa: F401
 import src.components.c1_spray_detection.models  # noqa: F401
+import src.common.gis.models  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))

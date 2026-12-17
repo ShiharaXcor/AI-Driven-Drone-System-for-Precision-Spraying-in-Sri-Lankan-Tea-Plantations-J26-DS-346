@@ -13,6 +13,8 @@ from fastapi import (
 )
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from src.common.gis.models import GisFeature
+from src.common.gis.service import GisZones, apply_gis
 
 from src.common.missions.models import Estate, FlightAsset, Mission
 from src.components.c1_spray_detection import jobs, service
@@ -244,3 +246,30 @@ def make_official(run_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(run)
     return run
+
+
+
+@router.get("/runs/{run_id}/operator-map")
+def get_operator_map(run_id: int, db: Session = Depends(get_db)):
+    """The camera spray map combined with the estate's GIS layers.
+    Each cell gets final_decision (SPRAY / NO_SPRAY / UNCERTAIN / NO_SPRAY_GIS)
+    and gis_reason, e.g. "water: within 10 m of stream"."""
+    camera_map = get_run_map(run_id, db)
+    run = _get_run(db, run_id)
+    mission = db.get(Mission, run.mission_id)
+    features = db.scalars(select(GisFeature).where(GisFeature.estate_id == mission.estate_id)).all()
+    if not camera_map["features"]:
+        return {**camera_map, "summary": {}, "gis_layers_used": 0}
+    if not features:
+        cells = [{**c, "properties": {**c["properties"], "camera_decision": c["properties"]["decision"],
+                                      "gis_ok": None, "gis_reason": None,
+                                      "final_decision": c["properties"]["decision"]}}
+                 for c in camera_map["features"]]
+        return {"type": "FeatureCollection", "features": cells, "summary": {},
+                "gis_layers_used": 0, "note": "No GIS layers imported for this estate"}
+
+    lon, lat = camera_map["features"][0]["geometry"]["coordinates"][0][0]
+    zones = GisZones.build(features, lon, lat)
+    cells, summary = apply_gis(camera_map["features"], zones)
+    return {"type": "FeatureCollection", "features": cells, "summary": summary,
+            "gis_layers_used": len(features)}

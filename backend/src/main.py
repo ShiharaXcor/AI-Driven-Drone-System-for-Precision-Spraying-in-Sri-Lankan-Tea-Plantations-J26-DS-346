@@ -20,3 +20,6 @@ def health():
 
 
 app.include_router(components_router, prefix="/api")
+
+from src.common.gis.router import router as gis_router  # noqa: E402
+app.include_router(gis_router, prefix="/api/gis")
