@@ -13,8 +13,8 @@ from fastapi import (
 )
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from src.common.gis.models import GisFeature
-from src.common.gis.service import GisZones, apply_gis
+from src.components.c1_spray_detection.gis.models import GisFeature
+from src.components.c1_spray_detection.gis.service import GisZones, apply_gis
 
 from src.common.missions.models import Estate, FlightAsset, Mission
 from src.components.c1_spray_detection import jobs, service
@@ -273,3 +273,9 @@ def get_operator_map(run_id: int, db: Session = Depends(get_db)):
     cells, summary = apply_gis(camera_map["features"], zones)
     return {"type": "FeatureCollection", "features": cells, "summary": summary,
             "gis_layers_used": len(features)}
+
+
+
+# GIS layer API lives under C1: /api/c1/gis/...
+from src.components.c1_spray_detection.gis.router import router as gis_router  # noqa: E402
+router.include_router(gis_router, prefix="/gis")

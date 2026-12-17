@@ -16,7 +16,7 @@ from pathlib import Path
 
 from pyproj import Transformer
 
-from src.common.gis.service import utm_epsg
+from src.components.c1_spray_detection.gis.service import utm_epsg
 from src.components.c1_spray_detection.core.telemetry import read_srt
 
 

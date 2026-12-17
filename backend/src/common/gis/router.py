@@ -1,5 +1,4 @@
-"""Shared GIS API: import and list an estate's GIS layers."""
-import json
+"""C1 GIS API (mounted at /api/c1/gis): import and list an estate's GIS layers."""
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from geoalchemy2.shape import to_shape
@@ -7,12 +6,12 @@ from shapely.geometry import mapping
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from src.common.gis.models import GIS_LAYERS, GisFeature
-from src.common.gis.service import parse_geojson, to_rows
+from src.components.c1_spray_detection.gis.models import GIS_LAYERS, GisFeature
+from src.components.c1_spray_detection.gis.service import parse_geojson, to_rows
 from src.common.missions.models import Estate
 from src.database import get_db
 
-router = APIRouter(tags=["GIS layers"])
+router = APIRouter(tags=["C1 - GIS layers"])
 MAX_GIS_BYTES = 10 * 1024 * 1024
 
 

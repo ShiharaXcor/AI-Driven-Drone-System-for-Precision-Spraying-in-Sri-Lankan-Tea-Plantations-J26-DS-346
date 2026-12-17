@@ -1,5 +1,5 @@
-"""Shared GIS layers of an estate: field boundaries, water, buildings, roads,
-manual no-spray zones. Used by C1 (final spray map) and later by C3 (routes).
+"""C1 GIS layers of an estate: field boundaries, water, buildings, roads and
+manual no-spray zones. C1 combines them with the camera spray map.
 """
 from datetime import datetime
 
@@ -23,10 +23,10 @@ DEFAULT_BUFFERS_M = {
 
 
 class GisFeature(Base):
-    __tablename__ = "gis_features"
+    __tablename__ = "c1_gis_features"
     __table_args__ = (
-        CheckConstraint(f"layer IN {GIS_LAYERS}", name="ck_gis_features_layer"),
-        Index("ix_gis_features_geom", "geom", postgresql_using="gist"),
+        CheckConstraint(f"layer IN {GIS_LAYERS}", name="ck_c1_gis_features_layer"),
+        Index("ix_c1_gis_features_geom", "geom", postgresql_using="gist"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

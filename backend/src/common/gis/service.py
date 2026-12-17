@@ -11,7 +11,7 @@ from shapely import STRtree
 from shapely.geometry import shape
 from shapely.ops import transform, unary_union
 
-from src.common.gis.models import DEFAULT_BUFFERS_M, GIS_LAYERS, GisFeature
+from src.components.c1_spray_detection.gis.models import DEFAULT_BUFFERS_M, GIS_LAYERS, GisFeature
 
 # Layers that BLOCK spraying (with their buffer). field_boundary works the other way.
 BLOCKING_LAYERS = ("water", "building", "road", "no_spray", "other")
