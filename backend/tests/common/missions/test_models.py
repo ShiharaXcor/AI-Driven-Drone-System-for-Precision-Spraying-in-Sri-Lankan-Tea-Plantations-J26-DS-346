@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from geoalchemy2.shape import from_shape, to_shape
 from shapely.geometry import Point, Polygon
@@ -10,8 +12,9 @@ from src.common.missions.models import Estate, Field, FlightAsset, Mission
 FIELD = Polygon([(80.6580, 6.9490), (80.6600, 6.9490), (80.6600, 6.9510), (80.6580, 6.9510)])
 
 
-def make_estate(db, name="Test Estate"):
-    estate = Estate(name=name, company="Test Co", location=from_shape(Point(80.659, 6.950), srid=4326))
+def make_estate(db):
+    estate = Estate(name=f"Test Estate {uuid.uuid4().hex[:8]}", company="Test Co",
+                    location=from_shape(Point(80.659, 6.950), srid=4326))
     db.add(estate)
     db.flush()
     return estate
@@ -27,7 +30,7 @@ def test_estate_field_mission_asset_chain(db_session):
     db_session.flush()
 
     loaded = db_session.get(Mission, mission.id)
-    assert loaded.estate.name == "Test Estate"
+    assert loaded.estate.name.startswith("Test Estate")
     assert loaded.field.name == "Block A"
     assert loaded.assets[0].kind == "video"
 
@@ -54,11 +57,14 @@ def test_geometry_round_trip(db_session):
 
 def test_deleting_estate_deletes_its_missions(db_session):
     estate = make_estate(db_session)
-    db_session.add(Mission(estate=estate, name="m"))
+    mission = Mission(estate=estate, name="m")
+    db_session.add(mission)
     db_session.flush()
+    mission_id = mission.id
     db_session.delete(estate)
     db_session.flush()
-    assert db_session.scalar(select(func.count()).select_from(Mission)) == 0
+    db_session.expire_all()
+    assert db_session.get(Mission, mission_id) is None
 
 
 def test_unknown_asset_kind_is_rejected(db_session):
