@@ -5,8 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from pyproj import Transformer
 
-from src.common.gis.models import GisFeature
-from src.common.gis.service import GisZones, apply_gis, parse_geojson, to_rows, utm_epsg
+from src.components.c1_spray_detection.gis.models import GisFeature
+from src.components.c1_spray_detection.gis.service import GisZones, apply_gis, parse_geojson, to_rows, utm_epsg
 from src.common.missions.models import Estate
 from src.database import get_db
 from src.main import app
@@ -125,17 +125,17 @@ def test_import_and_list_layers(client, db_session):
     db_session.add(estate)
     db_session.flush()
     files = {"file": ("layers.geojson", json.dumps(GIS).encode(), "application/geo+json")}
-    r = client.post(f"/api/gis/estates/{estate.id}/layers", files=files, data={"source": "test"})
+    r = client.post(f"/api/c1/gis/estates/{estate.id}/layers", files=files, data={"source": "test"})
     assert r.status_code == 201, r.text
     assert r.json()["by_layer"] == {"field_boundary": 1, "water": 1}
 
-    listed = client.get(f"/api/gis/estates/{estate.id}/layers").json()["features"]
+    listed = client.get(f"/api/c1/gis/estates/{estate.id}/layers").json()["features"]
     assert {f["properties"]["layer"] for f in listed} == {"field_boundary", "water"}
 
     # replace=true swaps the water layer instead of adding a second copy
-    client.post(f"/api/gis/estates/{estate.id}/layers", files=files,
+    client.post(f"/api/c1/gis/estates/{estate.id}/layers", files=files,
                 data={"layer": "water", "replace": "true"})
-    water = client.get(f"/api/gis/estates/{estate.id}/layers", params={"layer": "water"}).json()
+    water = client.get(f"/api/c1/gis/estates/{estate.id}/layers", params={"layer": "water"}).json()
     assert len(water["features"]) == 2      # both features of the file, now as water
     assert db_session.query(GisFeature).filter_by(estate_id=estate.id).count() == 3
 
@@ -145,6 +145,6 @@ def test_import_errors(client, db_session):
     db_session.add(estate)
     db_session.flush()
     bad = {"file": ("x.geojson", b"not json", "application/json")}
-    assert client.post(f"/api/gis/estates/{estate.id}/layers", files=bad).status_code == 422
+    assert client.post(f"/api/c1/gis/estates/{estate.id}/layers", files=bad).status_code == 422
     good = {"file": ("x.geojson", json.dumps(GIS).encode(), "application/json")}
-    assert client.post("/api/gis/estates/999999/layers", files=good).status_code == 404
+    assert client.post("/api/c1/gis/estates/999999/layers", files=good).status_code == 404
