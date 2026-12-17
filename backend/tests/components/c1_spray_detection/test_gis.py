@@ -53,7 +53,9 @@ def test_parse_reads_layers_and_buffers():
     assert [p["layer"] for p in parsed] == ["field_boundary", "water"]
     assert parsed[1]["buffer_m"] == 5.0
     assert parsed[0]["buffer_m"] == 0.0          # default for field boundaries
-
+def test_field_boundary_must_be_a_polygon():
+    with pytest.raises(ValueError, match="must be a Polygon"):
+        parse_geojson(GIS, "field_boundary", None)     # the stream line can't be a field
 
 def test_parse_layer_argument_overrides():
     parsed = parse_geojson(GIS, "no_spray", None)
@@ -125,7 +127,8 @@ def test_import_and_list_layers(client, db_session):
     db_session.add(estate)
     db_session.flush()
     files = {"file": ("layers.geojson", json.dumps(GIS).encode(), "application/geo+json")}
-    r = client.post(f"/api/c1/gis/estates/{estate.id}/layers", files=files, data={"source": "test"})
+    r = client.post(f"/api/c1/gis/estates/{estate.id}/layers", files=files,
+                    data={"layer": "", "source": ""})       # what Swagger sends for empty fields
     assert r.status_code == 201, r.text
     assert r.json()["by_layer"] == {"field_boundary": 1, "water": 1}
 

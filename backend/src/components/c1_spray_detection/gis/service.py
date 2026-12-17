@@ -39,6 +39,8 @@ def parse_geojson(data: dict, layer: str | None, default_source: str | None) -> 
             raise ValueError(f"Feature {i}: invalid geometry ({exc})") from exc
         if geom.is_empty or not geom.is_valid:
             raise ValueError(f"Feature {i}: empty or invalid geometry")
+        if feature_layer == "field_boundary" and geom.geom_type not in ("Polygon", "MultiPolygon"):
+            raise ValueError(f"Feature {i}: a field_boundary must be a Polygon, got {geom.geom_type}")
         buffer_m = props.get("buffer_m", DEFAULT_BUFFERS_M[feature_layer])
         out.append({"layer": feature_layer, "name": props.get("name"),
                     "buffer_m": float(buffer_m), "source": props.get("source", default_source),

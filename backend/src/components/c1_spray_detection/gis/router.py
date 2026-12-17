@@ -1,6 +1,6 @@
 """Shared GIS API: import and list an estate's GIS layers."""
 import json
-
+from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from geoalchemy2.shape import to_shape
 from shapely.geometry import mapping
@@ -27,12 +27,14 @@ def _estate(db: Session, estate_id: int) -> Estate:
 def import_layer(
     estate_id: int,
     file: UploadFile = File(..., description="GeoJSON FeatureCollection (.geojson/.json)"),
-    layer: str | None = Form(None, description=f"One of {GIS_LAYERS}; or set properties.layer per feature"),
+    layer: Literal["", "field_boundary", "water", "building", "road", "no_spray", "other"] | None = Form(
+        None, description="Leave empty (or --) to use each feature's properties.layer"),
     replace: bool = Form(False, description="Delete this estate's existing features of the same layer(s) first"),
-    source: str | None = Form(None, description='Where the data came from, e.g. "QGIS", "OSM"'),
+    source: str | None = Form(None, description='Where the data came from, e.g. "QGIS", "OSM". Leave empty to keep the file\'s value'),
     db: Session = Depends(get_db),
 ):
     """Import GIS features (field boundaries, water, buildings, roads, no-spray zones)."""
+    layer, source = layer or None, source or None    # Swagger sends "" for empty fields
     _estate(db, estate_id)
     raw = file.file.read(MAX_GIS_BYTES + 1)
     if len(raw) > MAX_GIS_BYTES:
