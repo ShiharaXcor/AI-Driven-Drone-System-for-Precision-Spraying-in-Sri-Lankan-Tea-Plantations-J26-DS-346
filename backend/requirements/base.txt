@@ -4,3 +4,10 @@ pydantic==2.9.2
 pytest==8.3.3
 httpx==0.27.2
 python-multipart
+
+# Database (shared by all components) - tested versions
+SQLAlchemy==2.1.10
+GeoAlchemy2==0.21.0
+psycopg[binary]==3.3.10
+alembic==1.20.1
+shapely==2.2.0
