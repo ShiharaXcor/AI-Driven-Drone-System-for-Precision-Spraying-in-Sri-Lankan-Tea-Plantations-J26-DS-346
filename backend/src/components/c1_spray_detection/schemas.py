@@ -89,3 +89,19 @@ class FlightUploadOut(BaseModel):
     estate_id: int
     mission_id: int
     run: RunOut
+
+
+
+
+
+# ---------- S7-E: operator inputs ----------
+
+class SprayerSettingsIn(BaseModel):
+    """Drone operator inputs. Defaults are PLACEHOLDERS until the real sprayer is built."""
+    tank_l: float = Field(5.0, gt=0, le=50, description="Tank size (L)")
+    swath_m: float = Field(2.0, gt=0, le=10, description="Width sprayed in one pass (m)")
+    pump_lpm: float = Field(1.0, gt=0, le=20, description="Pump flow at full power (L/min)")
+    rate_l_per_ha: float = Field(100.0, gt=0, le=1000, description="Application rate (L/ha), from TRI")
+    speed_ms: float = Field(1.0, gt=0, le=10, description="Flight speed while spraying (m/s)")
+    height_m: float = Field(3.0, gt=0, le=30, description="Height above the canopy (m)")
+    reserve_pct: float = Field(10.0, ge=0, le=100, description="Extra liquid for turns and priming (%)")
