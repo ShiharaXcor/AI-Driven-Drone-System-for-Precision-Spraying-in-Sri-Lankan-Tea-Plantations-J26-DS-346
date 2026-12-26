@@ -5,16 +5,23 @@ buffers are real metres and the logic works with any database.
 """
 from dataclasses import dataclass
 
+import numpy as np
+import shapely
 from geoalchemy2.shape import from_shape, to_shape
 from pyproj import Transformer
 from shapely import STRtree
 from shapely.geometry import shape
-from shapely.ops import transform, unary_union
+from shapely.ops import unary_union
 
 from src.components.c1_spray_detection.gis.models import DEFAULT_BUFFERS_M, GIS_LAYERS, GisFeature
 
 # Layers that BLOCK spraying (with their buffer). field_boundary works the other way.
 BLOCKING_LAYERS = ("water", "building", "road", "no_spray", "other")
+
+
+def _project(geom, tr: Transformer):
+    """Reproject a shapely geometry with pyproj (vectorised, shapely 2.x way)."""
+    return shapely.transform(geom, lambda xy: np.column_stack(tr.transform(xy[:, 0], xy[:, 1])))
 
 
 def utm_epsg(lon: float, lat: float) -> int:
@@ -68,7 +75,7 @@ class GisZones:
         tr = Transformer.from_crs(4326, utm_epsg(lon, lat), always_xy=True)
         fields, blocks = [], []
         for f in features:
-            g = transform(tr.transform, to_shape(f.geom))
+            g = _project(to_shape(f.geom), tr)
             if f.layer == "field_boundary":
                 fields.append(g)
             elif f.layer in BLOCKING_LAYERS:
@@ -94,7 +101,7 @@ def apply_gis(cells: list[dict], zones: GisZones) -> tuple[list[dict], dict]:
     blocked_spray = 0
     out = []
     for cell in cells:
-        poly = transform(zones.to_utm.transform, shape(cell["geometry"]))
+        poly = _project(shape(cell["geometry"]), zones.to_utm)
         reason = None
         if zones.field is not None and not zones.field.intersects(poly.centroid):
             reason = "outside field boundary"

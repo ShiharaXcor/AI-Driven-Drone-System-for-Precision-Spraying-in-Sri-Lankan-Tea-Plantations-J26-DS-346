@@ -11,14 +11,19 @@ from fastapi import (
     Query,
     UploadFile,
 )
+from fastapi.responses import JSONResponse, Response
+from geoalchemy2.shape import to_shape
+from shapely.geometry import mapping
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from src.components.c1_spray_detection.gis.models import GisFeature
 from src.components.c1_spray_detection.gis.service import GisZones, apply_gis
-
 from src.common.missions.models import Estate, FlightAsset, Mission
 from src.components.c1_spray_detection import jobs, service
 from src.components.c1_spray_detection.core.mapping import build_settings
+from src.components.c1_spray_detection.core.plan import SprayerSettings, make_plan
+from src.components.c1_spray_detection.exports import to_kml, to_qgc_plan
 from src.components.c1_spray_detection.models import (
     C1AnalysisRun,
     C1SafetyEvent,
@@ -30,6 +35,7 @@ from src.components.c1_spray_detection.schemas import (
     RunOut,
     RunSettingsIn,
     SafetyResult,
+    SprayerSettingsIn,
 )
 from src.database import SessionLocal, get_db
 from src.storage import get_storage
@@ -46,7 +52,6 @@ def health():
 
 
 def safety_detector_dependency():
-    """Give the endpoint a loaded detector, or a clear 503 if the model is missing."""
     try:
         return service.get_safety_detector()
     except service.ModelNotAvailableError as exc:
@@ -94,8 +99,6 @@ def analyze_frame(
                                      landcover, geofence_ok)
     except service.InvalidImageError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-
 
 
 # =====================================================================
@@ -248,32 +251,81 @@ def make_official(run_id: int, db: Session = Depends(get_db)):
     return run
 
 
+# =====================================================================
+# S7-D / S7-E: operator map (camera + GIS), spray plan and exports
+# =====================================================================
+def _operator_data(run_id: int, db: Session):
+    """Camera map + GIS -> (cells with final_decision, summary, zones or None, GIS rows).
+    A helper, NOT an endpoint: it has no @router decorator."""
+    camera_map = get_run_map(run_id, db)
+    run = _get_run(db, run_id)
+    mission = db.get(Mission, run.mission_id)
+    gis_rows = db.scalars(select(GisFeature).where(GisFeature.estate_id == mission.estate_id)).all()
+    cells = camera_map["features"]
+    if not cells or not gis_rows:
+        cells = [{**c, "properties": {**c["properties"], "camera_decision": c["properties"]["decision"],
+                                      "gis_ok": None, "gis_reason": None,
+                                      "final_decision": c["properties"]["decision"]}}
+                 for c in cells]
+        return cells, {}, None, gis_rows
+    lon, lat = cells[0]["geometry"]["coordinates"][0][0]
+    zones = GisZones.build(gis_rows, lon, lat)
+    cells, summary = apply_gis(cells, zones)
+    return cells, summary, zones, gis_rows
+
 
 @router.get("/runs/{run_id}/operator-map")
 def get_operator_map(run_id: int, db: Session = Depends(get_db)):
     """The camera spray map combined with the estate's GIS layers.
     Each cell gets final_decision (SPRAY / NO_SPRAY / UNCERTAIN / NO_SPRAY_GIS)
     and gis_reason, e.g. "water: within 10 m of stream"."""
-    camera_map = get_run_map(run_id, db)
-    run = _get_run(db, run_id)
-    mission = db.get(Mission, run.mission_id)
-    features = db.scalars(select(GisFeature).where(GisFeature.estate_id == mission.estate_id)).all()
-    if not camera_map["features"]:
-        return {**camera_map, "summary": {}, "gis_layers_used": 0}
-    if not features:
-        cells = [{**c, "properties": {**c["properties"], "camera_decision": c["properties"]["decision"],
-                                      "gis_ok": None, "gis_reason": None,
-                                      "final_decision": c["properties"]["decision"]}}
-                 for c in camera_map["features"]]
-        return {"type": "FeatureCollection", "features": cells, "summary": {},
-                "gis_layers_used": 0, "note": "No GIS layers imported for this estate"}
+    cells, summary, zones, gis_rows = _operator_data(run_id, db)
+    result = {"type": "FeatureCollection", "features": cells, "summary": summary,
+              "gis_layers_used": len(gis_rows) if zones else 0}
+    if cells and zones is None:
+        result["note"] = "No GIS layers imported for this estate"
+    return result
 
-    lon, lat = camera_map["features"][0]["geometry"]["coordinates"][0][0]
-    zones = GisZones.build(features, lon, lat)
-    cells, summary = apply_gis(camera_map["features"], zones)
-    return {"type": "FeatureCollection", "features": cells, "summary": summary,
-            "gis_layers_used": len(features)}
 
+@router.get("/runs/{run_id}/spray-plan")
+def get_spray_plan(run_id: int, settings: SprayerSettingsIn = Depends(), db: Session = Depends(get_db)):
+    """What the operator needs before the spray flight: area, litres, tank loads,
+    safe speed, time, UNCERTAIN cells to check and people/animals seen."""
+    cells, _, zones, _ = _operator_data(run_id, db)
+    events = get_run_events(run_id, db)["features"]
+    return make_plan(cells, events, SprayerSettings(**settings.model_dump()), gis_applied=zones is not None)
+
+
+@router.get("/runs/{run_id}/export/kml")
+def export_kml(run_id: int, db: Session = Depends(get_db)):
+    """Download the operator map as KML (Google Earth / Google My Maps)."""
+    cells, _, _, gis_rows = _operator_data(run_id, db)
+    events = get_run_events(run_id, db)["features"]
+    gis = [{"type": "Feature", "geometry": mapping(to_shape(g.geom)),
+            "properties": {"layer": g.layer, "name": g.name, "buffer_m": g.buffer_m}} for g in gis_rows]
+    kml = to_kml(f"TeaDrone run {run_id}", cells, events, gis)
+    return Response(kml, media_type="application/vnd.google-earth.kml+xml",
+                    headers={"Content-Disposition": f'attachment; filename="run_{run_id}.kml"'})
+
+
+@router.get("/runs/{run_id}/export/qgc-plan")
+def export_qgc_plan(
+    run_id: int,
+    keep_out_layers: str = Query("building,no_spray",
+                                 description="Comma-separated GIS layers the drone must NOT fly over"),
+    field_as_inclusion: bool = Query(False, description="Also add the field as a stay-inside fence "
+                                                        "(only if you take off inside the field)"),
+    speed_ms: float = Query(1.0, gt=0, le=10),
+    db: Session = Depends(get_db),
+):
+    """Download a QGroundControl .plan with geofence keep-out zones from the GIS layers."""
+    cells, _, zones, gis_rows = _operator_data(run_id, db)
+    if not cells:
+        raise HTTPException(status_code=409, detail="Run has no cells")
+    lon, lat = cells[0]["geometry"]["coordinates"][0][0]
+    layers = tuple(x.strip() for x in keep_out_layers.split(",") if x.strip())
+    plan = to_qgc_plan(zones, gis_rows, lon, lat, layers, field_as_inclusion, speed_ms)
+    return JSONResponse(plan, headers={"Content-Disposition": f'attachment; filename="run_{run_id}_geofence.plan"'})
 
 
 # GIS layer API lives under C1: /api/c1/gis/...
