@@ -331,3 +331,9 @@ def export_qgc_plan(
 # GIS layer API lives under C1: /api/c1/gis/...
 from src.components.c1_spray_detection.gis.router import router as gis_router  # noqa: E402
 router.include_router(gis_router, prefix="/gis")
+
+
+
+# S7-F Estate manager field report: /api/c1/runs/{id}/field-report (remove these 2 lines to drop it)
+from src.components.c1_spray_detection.field_report_router import router as field_report_router  # noqa: E402
+router.include_router(field_report_router)
