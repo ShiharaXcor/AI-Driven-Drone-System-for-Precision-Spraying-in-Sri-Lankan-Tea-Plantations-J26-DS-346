@@ -1,0 +1,3 @@
+# Component 4: maturity classification
+# (torch/torchvision CPU are installed by the Dockerfile)
+timm==1.0.32
