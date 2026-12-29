@@ -76,6 +76,12 @@ def test_unreadable_image_is_rejected(client_with):
     assert r.status_code == 400
 
 
-def test_missing_model_gives_503():
+def test_missing_model_gives_503(monkeypatch, tmp_path):
+    from src.components.c4_maturity import constants as C
+    from src.components.c4_maturity import service
+
+    monkeypatch.setattr(C, "MODEL_PATH", tmp_path / "missing.pt")  # point at a file that doesn't exist
+    service.get_classifier.cache_clear()                            # forget any model loaded earlier
     app.dependency_overrides.clear()
     assert post(TestClient(app)).status_code == 503
+    service.get_classifier.cache_clear()

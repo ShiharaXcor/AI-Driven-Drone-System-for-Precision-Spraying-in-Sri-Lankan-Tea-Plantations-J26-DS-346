@@ -1,10 +1,12 @@
 """C4 data shapes (contract docs/api-contracts/c4-maturity.md, section 1)."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CellPrescription(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     mission_id: str
     cell_id: str
     frame_id: str

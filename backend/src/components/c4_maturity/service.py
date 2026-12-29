@@ -18,10 +18,11 @@ class InvalidImageError(Exception):
 
 @lru_cache(maxsize=1)
 def get_classifier():
-    """Load the maturity model once. Step 4 replaces the second raise."""
+    """Load the maturity model once and reuse it for every request."""
     if not C.MODEL_PATH.exists():
         raise ModelNotAvailableError(f"C4 model not found: {C.MODEL_PATH.name}")
-    raise ModelNotAvailableError("C4 classifier not connected yet")
+    from src.components.c4_maturity.core.classifier import MaturityClassifier
+    return MaturityClassifier(C.MODEL_PATH)
 
 
 def decode_image(data: bytes) -> np.ndarray:
