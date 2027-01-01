@@ -29,6 +29,8 @@ services:
     volumes:
       - ./backend/src:/app/src
       - ./backend/tests:/app/tests
+      - ./backend/alembic:/app/alembic
+      - ./backend/alembic.ini:/app/alembic.ini
       - ./data:/app/data
       - ${STORAGE_DIR:-./storage}:/app/storage   # videos, SRT, images (can be an external drive)
     depends_on:
